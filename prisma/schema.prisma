@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum HabitType {
+  BOOLEAN
+  COUNT
+}
+
+enum ScheduleKind {
+  DAILY
+  WEEKDAYS
+  WEEKLY_COUNT
+}
+
+model User {
+  id        String   @id @db.Uuid
+  email     String?  @unique
+  name      String?
+  /// IANA timezone. Null until the browser reports it on the first visit.
+  timezone  String?
+  /// Unused. XP and level are derived from check-ins.
+  xp        Int      @default(0)
+  level     Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  world     Json?
+
+  habits Habit[]
+  goals  Goal[]
+}
+
+model Habit {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @db.Uuid
+  name        String
+  type        HabitType
+  target      Int?
+  unit        String?
+  schedule    ScheduleKind
+  weeklyTarget Int?
+  cue         String?
+  tinyVersion String?
+  color       String
+  icon        String       @default("sprout")
+  archivedAt  DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkIns CheckIn[]
+  periods  HabitPeriod[]
+  goals    Goal[]
+
+  @@index([userId])
+}
+
+/// Schedule history. Each row applies from startDate until the next row.
+/// A null schedule means the habit was archived for that stretch.
+model HabitPeriod {
+  id           String        @id @default(uuid()) @db.Uuid
+  habitId      String        @db.Uuid
+  startDate    DateTime      @db.Date
+  schedule     ScheduleKind?
+  weeklyTarget Int?
+
+  habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, startDate])
+}
+
+model CheckIn {
+  id              String   @id @default(uuid()) @db.Uuid
+  habitId         String   @db.Uuid
+  localDate       DateTime @db.Date
+  value           Int      @default(1)
+  completed       Boolean  @default(false)
+  usedTinyVersion Boolean  @default(false)
+  /// XP earned, fixed when saved. Null on check-ins from before XP existed.
+  xp              Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, localDate])
+}
+model Goal {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  habitId   String    @db.Uuid
+  title     String
+  target    Int
+  /// True counts the logged amount of a count habit. False counts check-ins.
+  byAmount  Boolean   @default(false)
+  /// Estimated check-ins needed, fixed at creation. Sets the reward.
+  effort    Int
+  startDate DateTime  @db.Date
+  endDate   DateTime? @db.Date
+  createdAt DateTime  @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([habitId])
+}
