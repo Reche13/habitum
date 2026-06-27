@@ -21,7 +21,7 @@ export function TodayPreview({ className }: { className?: string }) {
       <div className="mb-4 flex items-center gap-3 rounded-2xl bg-ink px-3.5 py-3 text-ink-foreground dark:ring-1 dark:ring-white/12">
         <StreakIcon streak={dayStreak} className="size-5" />
         <p className="min-w-0 flex-1 text-sm leading-tight">
-          <span className="block font-semibold tabular-nums">{dayStreak.current}-day streak</span>
+          <span key={dayStreak.current} className="block font-semibold tabular-nums motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">{dayStreak.current}-day streak</span>
           <span className="mt-0.5 block text-xs text-ink-foreground/65">
             {count > 0 ? "Today counts" : "Check in once to count today"}
           </span>
@@ -30,7 +30,7 @@ export function TodayPreview({ className }: { className?: string }) {
         <div className="flex shrink-0 items-center gap-2">
           <ZapIcon aria-hidden className="size-5 fill-sun text-sun" />
           <p className="min-w-14 text-sm leading-tight tabular-nums">
-            <span className="block font-semibold">+{todayXp} XP</span>
+            <span key={todayXp} className="block font-semibold motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">+{todayXp} XP</span>
             <span className="mt-0.5 block text-xs text-ink-foreground/65">Level {level.level}</span>
             <span aria-hidden className="mt-1 block h-0.5 overflow-hidden rounded-full bg-ink-foreground/15">
               <span className="block h-full bg-sun transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${(level.into / level.size) * 100}%` }} />
@@ -75,7 +75,7 @@ export function TodayPreview({ className }: { className?: string }) {
                     return { ...current, [habit.id]: deriveCheckIn(habit, { value, tiny: false }) };
                   })
                 }
-                className="group/check flex w-full cursor-pointer items-center gap-2.5 rounded-2xl bg-card p-2.5 pr-3 text-left ring-1 ring-foreground/8 transition-shadow outline-none hover:ring-foreground/15 focus-visible:ring-3 focus-visible:ring-ring/60 sm:gap-3"
+                className="group/check flex w-full cursor-pointer items-center gap-2.5 rounded-2xl bg-card p-2.5 pr-3 text-left ring-1 ring-foreground/8 transition-[box-shadow,transform] duration-200 outline-none hover:ring-foreground/15 focus-visible:ring-3 focus-visible:ring-ring/60 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 sm:gap-3"
               >
                 <HabitMark habit={habit} className={cn("transition-opacity duration-200 sm:size-10 sm:rounded-xl", state.completed && "opacity-70")} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -96,7 +96,7 @@ export function TodayPreview({ className }: { className?: string }) {
                 {isCount && !state.completed ? (
                   <ProgressRing habit={habit} value={state.value} />
                 ) : (
-                  <HabitCheck tone={habit.tone} state={state.completed ? "done" : "open"} />
+                  <HabitCheck tone={habit.tone} state={state.completed ? "done" : "open"} className={state.completed ? "motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:duration-200" : undefined} />
                 )}
               </button>
             </li>

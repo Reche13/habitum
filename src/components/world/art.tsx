@@ -407,7 +407,7 @@ const scenery: Record<RegionId, { ground: string; back: ReactNode }> = {
   },
 };
 
-function Sky({ sky }: { sky: SkyId }) {
+function Sky({ sky, motion = false }: { sky: SkyId; motion?: boolean }) {
   if (sky === "night") {
     return (
       <>
@@ -421,26 +421,30 @@ function Sky({ sky }: { sky: SkyId }) {
   return (
     <>
       <circle cx={sky === "day" ? 560 : 480} cy={sky === "day" ? 56 : 118} r={sky === "day" ? 22 : 40} fill={sun} opacity={sky === "day" ? 0.9 : 0.6} />
-      {[[250, 60, 1], [660, 84, 0.7]].map(([x, y, s]) => (
-        <path key={x} transform={`translate(${x} ${y}) scale(${s})`} d="M-36 10a14 14 0 0 1 6-26 20 20 0 0 1 38-4 16 16 0 0 1 26 12 10 10 0 0 1 2 18Z" fill="var(--critter-light)" className="opacity-90 dark:opacity-15" />
+      {[[250, 60, 1], [660, 84, 0.7]].map(([x, y, s], i) => (
+        <g key={x} className={motion ? (i ? "motion-safe:animate-drift-slow" : "motion-safe:animate-drift") : undefined}>
+          <path transform={`translate(${x} ${y}) scale(${s})`} d="M-36 10a14 14 0 0 1 6-26 20 20 0 0 1 38-4 16 16 0 0 1 26 12 10 10 0 0 1 2 18Z" fill="var(--critter-light)" className="opacity-90 dark:opacity-15" />
+        </g>
       ))}
     </>
   );
 }
 
-export function Scene({ region, sky, kind, form, accessory, className }: { region: RegionId; sky: SkyId; kind: CompanionId; form: number; accessory?: AccessoryId | null; className?: string }) {
+export function Scene({ region, sky, kind, form, accessory, className, motion = false }: { region: RegionId; sky: SkyId; kind: CompanionId; form: number; accessory?: AccessoryId | null; className?: string; motion?: boolean }) {
   const { ground, back } = scenery[region];
   return (
     <svg aria-hidden viewBox="0 0 800 260" preserveAspectRatio="xMidYMax slice" className={cn("block w-full", className)}>
       <rect width="800" height="260" fill={skyFill[sky]} />
-      <Sky sky={sky} />
+      <Sky sky={sky} motion={motion} />
       {back}
       <path d="M0 184Q200 168 400 182T800 178V260H0Z" fill={ground} />
       <path d="M-20 236C160 206 300 246 440 226S680 206 820 222" fill="none" stroke="var(--scene-path)" strokeWidth="26" strokeLinecap="round" />
       <path d="M-20 236C160 206 300 246 440 226S680 206 820 222" fill="none" stroke="var(--foreground)" strokeOpacity="0.18" strokeWidth="2.5" strokeDasharray="2 14" strokeLinecap="round" />
       <ellipse cx="400" cy="232" rx="40" ry="7" fill="black" opacity="0.1" />
       <g transform="translate(328 100) scale(1.2)">
-        <CompanionShape kind={kind} form={form} accessory={accessory} />
+        <g className={motion ? "motion-safe:animate-bob" : undefined}>
+          <CompanionShape kind={kind} form={form} accessory={accessory} />
+        </g>
       </g>
     </svg>
   );

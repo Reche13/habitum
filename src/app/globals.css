@@ -50,6 +50,10 @@
   --color-critter-light: var(--critter-light);
   --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.28), 0 2px 6px rgb(0 0 0 / 0.06);
   --shadow-lift: 0 2px 5px rgb(0 0 0 / 0.05), 0 8px 30px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.06);
+  --animate-rise: rise 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-bob: bob 6.5s ease-in-out infinite;
+  --animate-drift: drift 16s ease-in-out infinite;
+  --animate-drift-slow: drift 20s ease-in-out infinite reverse;
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -163,5 +167,45 @@
     html {
       scroll-behavior: auto;
     }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise,
+  .animate-bob,
+  .animate-drift,
+  .animate-drift-slow {
+    animation: none;
   }
 }

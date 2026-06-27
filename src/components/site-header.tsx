@@ -21,7 +21,7 @@ export function SiteHeader() {
             <a
               key={link.href}
               href={link.href}
-              className="text-[15px] font-medium transition-opacity hover:opacity-60"
+              className="text-[15px] font-medium transition-opacity duration-200 hover:opacity-60"
             >
               {link.label}
             </a>

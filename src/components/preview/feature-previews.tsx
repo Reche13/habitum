@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpIcon, CheckIcon, SproutIcon, ZapIcon } from "lucide-react";
 import { habitCell } from "@/components/habits/activity";
 import { HabitCheck, ProgressRing, heatCellClass, tones, type HeatKind } from "@/components/habits/habit-visuals";
@@ -29,10 +31,43 @@ function Panel({ children, className }: { children: ReactNode; className?: strin
   );
 }
 
+function useInView<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [ready, setReady] = useState(false);
+  const [inView, setInView] = useState(true);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    setReady(true);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = node.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.9 && rect.bottom > 0) return;
+    setInView(false);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setInView(true);
+        observer.disconnect();
+      },
+      { threshold: 0.3 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  return { ref, ready, inView };
+}
+
 function Bar({ value, max, color = "bg-sun", className }: { value: number; max: number; color?: string; className?: string }) {
+  const { ref, ready, inView } = useInView<HTMLDivElement>();
+  const width = ready && !inView ? 0 : (value / max) * 100;
   return (
-    <div className={cn("h-2 overflow-hidden rounded-full bg-foreground/10", className)}>
-      <div className={cn("h-full rounded-full", color)} style={{ width: `${(value / max) * 100}%` }} />
+    <div ref={ref} className={cn("h-2 overflow-hidden rounded-full bg-foreground/10", className)}>
+      <div
+        className={cn("h-full rounded-full transition-[width] duration-1000 ease-out motion-reduce:transition-none", color)}
+        style={{ width: `${width}%` }}
+      />
     </div>
   );
 }
@@ -48,27 +83,56 @@ function Field({ label, value }: { label: string; value: string | number | null 
   );
 }
 
+const draftSentence = "Read 20 pages after dinner";
+
 export function DraftPreview() {
   const habit = sampleHabits.read;
+  const { ref, ready, inView } = useInView<HTMLDivElement>();
+  const [typed, setTyped] = useState(draftSentence.length);
+
+  useEffect(() => {
+    if (!ready || !inView) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setTyped(0);
+    let n = 0;
+    const id = window.setInterval(() => {
+      n += 1;
+      setTyped(n);
+      if (n >= draftSentence.length) window.clearInterval(id);
+    }, 90);
+    return () => window.clearInterval(id);
+  }, [ready, inView]);
+
+  const filled = typed >= draftSentence.length;
+
   return (
-    <Panel className="flex flex-col gap-3">
-      <div className="flex flex-col gap-2 border-b pb-3">
-        <span className="text-xs font-medium">Describe it in a sentence</span>
-        <div className={cn(field, "h-10 gap-2 rounded-full pr-1 pl-3.5")}>
-          <span className="min-w-0 flex-1 truncate">Read 20 pages after dinner</span>
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
-            <ArrowUpIcon className="size-4" />
-          </span>
+    <div ref={ref} className="w-full max-w-[310px]">
+      <Panel className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2 border-b pb-3">
+          <span className="text-xs font-medium">Describe it in a sentence</span>
+          <div className={cn(field, "h-10 gap-2 rounded-full pr-1 pl-3.5")}>
+            <span className="min-w-0 flex-1 truncate">
+              {draftSentence.slice(0, typed)}
+              <span aria-hidden className={cn("ml-px inline-block h-3.5 w-px translate-y-0.5 bg-foreground", filled ? "opacity-0" : "motion-safe:animate-pulse")} />
+            </span>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
+              <ArrowUpIcon className="size-4" />
+            </span>
+          </div>
+          <p className={cn("truncate text-xs text-muted-foreground transition-opacity duration-500", filled ? "opacity-100" : "opacity-0")}>
+            Filled in below. Check it before adding.
+          </p>
         </div>
-        <p className="truncate text-xs text-muted-foreground">Filled in below. Check it before adding.</p>
-      </div>
-      <Field label="Habit" value={habit.name} />
-      <div className="grid grid-cols-2 gap-2.5">
-        <Field label="Daily target" value={habit.target} />
-        <Field label="Unit" value={habit.unit} />
-      </div>
-      <Field label="Cue (optional)" value={habit.cue} />
-    </Panel>
+        <div className={cn("flex flex-col gap-3 transition-opacity duration-700 motion-reduce:transition-none", filled ? "opacity-100" : "opacity-35")}>
+          <Field label="Habit" value={filled ? habit.name : ""} />
+          <div className="grid grid-cols-2 gap-2.5">
+            <Field label="Daily target" value={filled ? habit.target : ""} />
+            <Field label="Unit" value={filled ? habit.unit : ""} />
+          </div>
+          <Field label="Cue (optional)" value={filled ? habit.cue : ""} />
+        </div>
+      </Panel>
+    </div>
   );
 }
 
@@ -137,7 +201,7 @@ export function WorldPreview() {
   const quest = quests.find((q) => !q.done) ?? quests[0];
   return (
     <Panel className="overflow-hidden p-0">
-      <Scene region={journey.region.id} sky={prefs.sky} kind={prefs.companion} form={form.index} accessory={prefs.accessory} className="h-32" />
+      <Scene region={journey.region.id} sky={prefs.sky} kind={prefs.companion} form={form.index} accessory={prefs.accessory} motion className="h-32" />
       <div className="flex flex-col gap-3 p-4">
         <div>
           <div className="flex items-baseline justify-between gap-2">
@@ -193,8 +257,10 @@ export function HeatmapPreview() {
   const cells = days.map((d) => habitCell(d, habit));
   const offset = (toDbDate(cells[0].date).getUTCDay() + 6) % 7;
   const columns = Math.ceil((offset + cells.length) / 7);
+  const { ref, ready, inView } = useInView<HTMLDivElement>();
   return (
-    <Panel className="max-w-[370px] p-5">
+    <div ref={ref} className="w-full max-w-[370px]">
+    <Panel className="max-w-none p-5">
       <div className="flex items-center gap-3">
         <HabitMark habit={habit} />
         <div>
@@ -204,8 +270,16 @@ export function HeatmapPreview() {
       </div>
       <div className="mt-5 grid grid-flow-col grid-rows-7 gap-[3px] sm:gap-1" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {Array.from({ length: offset }, (_, i) => <span key={i} />)}
-        {cells.map((cell) => (
-          <span key={cell.date} className={cn("aspect-square rounded-[4px]", heatCellClass(cell.kind, habit.tone))} />
+        {cells.map((cell, index) => (
+          <span
+            key={cell.date}
+            className={cn(
+              "aspect-square rounded-[4px] transition-opacity duration-500 motion-reduce:transition-none",
+              heatCellClass(cell.kind, habit.tone),
+              ready && !inView ? "opacity-0" : "opacity-100",
+            )}
+            style={ready && inView ? { transitionDelay: `${Math.min(index, 48) * 16}ms` } : undefined}
+          />
         ))}
       </div>
       <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
@@ -223,6 +297,7 @@ export function HeatmapPreview() {
         <Stat label="30-day completion" value={rateLabel(stats.rate30)} />
       </dl>
     </Panel>
+    </div>
   );
 }
 
